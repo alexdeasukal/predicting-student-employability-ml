@@ -1,0 +1,374 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks]{hyperref}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Predicting Student Employability Based on Mock Job Interview Performance Using Machine Learning Techniques\\
+{\normalsize \textsuperscript{*}Final Paper in Machine Learning, 1st Semester, AY 2026--2027.}}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Alexander L. Watiwat}
+\IEEEauthorblockA{\textit{Data Engineer} \\
+\textit{Project And Documentation Lead} \\
+\textit{Brgy. Maraouy, Lipa City}\\
+Batangas, Philippines \\
+henryhenman@gmail.com}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Lyzander L. Laguerta}
+\IEEEauthorblockA{\textit{Analyst} \\
+\textit{Brgy. Pagolingin East, Lipa City}\\
+Batangas, Philippines \\
+lyzanderlaguerta91@gmail.com}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Kim Christian L. Narzoles}
+\IEEEauthorblockA{\textit{Machine Learning Engineer} \\
+\textit{Brgy. San Isidro, Lipa City}\\
+Batangas, Philippines \\
+narzoleskim05@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+We are training future graduates and identifying those who would benefit from further career support. This research investigates if machine learning is able to effectively analyze individuals' employability based on their interview performance. An organized reference data set was compiled comprising 155 candidate profiles and analyzed under eight domains relating to both soft skills and academic achievement. Logistic Regression, Naive Bayes, K-Nearest Neighbors, Decision Trees, and Random Forests were then implemented into leak-free cross-validation pipelines to enable rigorous comparison. Optimized Logistic Regression produced the most balanced results, achieving an Accuracy of 0.645, F1-score of 0.667, and 68.8\% recall rate on the unseen test data. Error diagnostics highlighted that predictive accuracy faces a structural ceiling due to interviewer subjectivity, with 30 candidate instances carrying identical interview ratings yet conflicting ground-truth labels. To complement supervised screening, unsupervised K-Means clustering identified three distinct graduate readiness tiers (k=3). Our findings confirm a strong association between verbal/cognitive soft skills and employability, demonstrating that machine learning can serve career advisors as an effective advisory support tool rather than an automated selection mechanism.
+\end{abstract}
+
+\begin{IEEEkeywords}
+student employability, mock job interview, machine learning, exploratory data analysis, logistic regression, K-means clustering
+\end{IEEEkeywords}
+
+\section{Introduction}
+Employability is seen as a core measure of an institution's quality of education. As part of this, career services at universities often run mock interviews for students so that they can practice for graduate roles. Students are assessed on their soft skills using standardized criteria [3]. Yet human-based assessment is both subjective and time-consuming. Machine learning provides a systematic way of analyzing data from diverse assessment criteria, enabling career advisors to proactively identify students who would benefit from targeted coaching.
+
+\subsection{Problem Content/ Statement of the Problem}
+Candidates are increasingly evaluated on non-technical skills, including language fluency, mental alertness, composure, and idea organization. However, current placement assessment workflows face critical challenges. First, human interviewers exhibit varying judgment thresholds, yielding inconsistent ratings across panels. Second, manual evaluation is time-consuming and prevents early intervention prior to campus recruitment drives. Third, students' overall GPA provides a weak proxy for interpersonal readiness due to widespread academic ceiling effects.
+
+Furthermore, existing educational data mining workflows frequently overlook data leakage caused by uncleaned, cyclically repeated survey records, omit root-cause error diagnostics under noisy ground-truth labels, and lack production deployment and drift monitoring specifications. This study directly resolves these gaps through a transparent, leak-free 10-stage Machine Learning Lifecycle.
+
+\subsection{Objectives of the Study}
+This research aims to design, develop, and evaluate an end-to-end machine learning pipeline that predicts student employability from multidimensional mock job interview evaluations to support personalized career advising.
+
+To achieve this goal, five measurable objectives were executed:
+\begin{enumerate}
+    \item \textbf{Data Cleaning and Exploratory Analysis}: Audit and deduplicate the 2,982-row benchmark dataset to recover 155 unique candidate profiles, verify zero missing values across $[1, 5]$ Likert bounds, and generate EDA visualizations in Orange Data Mining and Python.
+    \item \textbf{Feature Engineering and Leakage Prevention}: Construct an aggregate domain feature, \textit{soft\_skills\_composite}, rank feature importance via ANOVA and Information Gain, and encapsulate \texttt{StandardScaler} strictly inside cross-validated pipelines.
+    \item \textbf{Model Training and Hyperparameter Tuning}: Train and optimize Logistic Regression, Gaussian Naive Bayes, $k$-NN, Decision Tree, and Random Forest models via 5-fold stratified \texttt{GridSearchCV}.
+    \item \textbf{Performance Evaluation}: Quantify generalization on 31 unseen test profiles using Accuracy, Precision, Recall, $F_1$-Score, ROC-AUC, and Confusion Matrices, prioritizing Recall to minimize missed candidates in advising.
+    \item \textbf{Comparative Diagnostics and Deployment}: Audit label contradictions driving the empirical accuracy limit, uncover objective readiness tiers via K-Means clustering ($k=3$), and design a FastAPI deployment and PSI drift-monitoring plan.
+\end{enumerate}
+
+\subsection{Scope}
+The scope of this research is bounded as follows:
+\begin{enumerate}
+    \item \textbf{Target Population and Dataset}: Encompasses 155 unique undergraduate candidate profiles recovered after deduplicating the open Kaggle Students' Employability Dataset governed by the CC0 1.0 license [7].
+    \item \textbf{Feature Space}: Evaluates eight discrete $[1, 5]$ Likert ratings measuring seven behavioral soft skills and one academic performance metric, plus the engineered \textit{soft\_skills\_composite} feature.
+    \item \textbf{Target Output}: Predicts a binary employability outcome: \textit{Employable} ($80$ profiles, $51.6\%$) versus \textit{LessEmployable} ($75$ profiles, $48.4\%$).
+    \item \textbf{Algorithmic Boundaries}: Evaluates five supervised classifiers (Logistic Regression, Gaussian Naive Bayes, $k$-NN, Decision Tree, Random Forest) and unsupervised K-Means clustering in \texttt{scikit-learn} [6] and Orange Data Mining [5].
+    \item \textbf{Delimitations}: Relies exclusively on anonymized standardized evaluator ratings; audio/video feeds and protected demographic attributes (gender, age, socioeconomic status) are excluded to minimize bias, and predictions serve strictly as advisory support.
+\end{enumerate}
+
+\section{Related Work}
+\subsection{Predicting Students' Employability Using Machine Learning Approach}
+Casuat and Festijo evaluated Support Vector Machines, Decision Trees, and Random Forests on mock job interview evaluations, GPA, and On-the-Job Training ratings to forecast student employability [1]. Extending their benchmark domain, our study audits the public dataset sequence, uncovers cyclic duplication, and enforces strict deduplication prior to cross-validation to prevent fold-level target leakage.
+
+\subsection{Identifying Predictive Attributes Among Employability Signals}
+In a follow-up study, Casuat and Festijo compared univariate selection, recursive feature elimination, and PCA, finding that \textit{mental alertness} and \textit{manner of speaking} serve as the top predictive employability signals [2]. This directly corroborates our Orange \texttt{Rank} widget findings ($F=8.68$ for \texttt{manner\_of\_speaking}; $F=5.44$ for \texttt{mental\_alertness}).
+
+\subsection{Automated Analysis and Prediction of Job Interview Performance}
+Naim et al. developed a computational framework quantifying verbal, prosodic, and facial cues across recorded mock interviews, showing that fluency and vocal delivery strongly predict hiring evaluations [3]. Their findings reinforce our feature analysis demonstrating that live behavioral communication outperforms static academic credentials.
+
+\subsection{Classification in the Presence of Label Noise}
+Fr\'enay and Verleysen surveyed the theoretical and empirical effects of label noise in supervised classification, establishing how inconsistent or subjective annotations near decision boundaries cap deterministic accuracy and inflate model variance [4]. Their taxonomy directly frames our Error Analysis discovery of 30 identical feature profiles assigned conflicting ground-truth labels.
+
+\subsection{Data Mining Toolboxes and Reproducible Pipelines}
+Dem\v{s}ar et al. introduced Orange Data Mining for interactive visual exploratory analytics and model benchmarking [5], while Pedregosa et al. formalized \texttt{scikit-learn} pipelines for reproducible preprocessing and grid search [6]. Combining both platforms ensures visual transparency alongside leak-free programmatic execution.
+
+\section{Methodology}
+A quantitative 10-stage Machine Learning Lifecycle approach was adopted to predict student employability from standardized mock interview ratings. All data cleaning, deduplication, composite feature engineering, and standard scaling were strictly isolated inside cross-validated pipelines to prevent test leakage, complemented by unsupervised clustering, FastAPI serving, and PSI drift monitoring.
+
+\section{Dataset and Methodology}
+
+\subsection{Source of Dataset}
+The dataset was sourced from the public Kaggle \textit{Students' Employability Dataset - Philippines} repository [7]. The raw file comprises 2,982 observations across 10 attributes collected from university career mock interviews. Auditing feature rows revealed widespread cyclic repetition; removing \texttt{student\_id} and performing strict feature-wise deduplication recovered 155 unique candidate evaluation profiles ($80$ \textit{Employable}, $75$ \textit{LessEmployable}).
+
+\subsection{Dataset License}
+The reference dataset is published under the Creative Commons Attribution 1.0 Universal (CC0 1.0) Public Domain license [7], permitting unrestricted academic research, analysis, and reproduction with anonymized candidate identifiers.
+
+\subsection{Data Dictionary}
+Table~\ref{tab:dictionary} defines all attributes present in the dataset, specifying variable names, data types, roles, and operational descriptions.
+
+\begin{table}[htbp]
+\caption{Data Dictionary for Mock Job Interview Predictors and Target Variable}
+\label{tab:dictionary}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|p{2.85cm}|c|c|p{3.45cm}|}
+\hline
+\textbf{Variable} & \textbf{Data Type} & \textbf{Role} & \textbf{Operational Description} \\ \hline
+\texttt{\scriptsize student\_id} & Text & Dropped & Arbitrary candidate tag; dropped to prevent memorization. \\ \hline
+\texttt{\scriptsize general\_appearance} & Numeric & Feature & Grooming, attire compliance, posture, and poise (1--5). \\ \hline
+\texttt{\scriptsize manner\_of\_speaking} & Numeric & Feature & Voice modulation, clarity of diction, and courtesy (1--5). \\ \hline
+\texttt{\scriptsize physical\_condition} & Numeric & Feature & Alertness, stamina, eye contact, and engagement (1--5). \\ \hline
+\texttt{\scriptsize mental\_alertness} & Numeric & Feature & Cognitive agility and responsiveness to questions (1--5). \\ \hline
+\texttt{\scriptsize self\_confidence} & Numeric & Feature & Composure, self-assurance, and resilience (1--5). \\ \hline
+\resizebox{2.85cm}{!}{\texttt{ability\_to\_present\_ideas}} & Numeric & Feature & Logical organization and concise idea framing (1--5). \\ \hline
+\texttt{\scriptsize communication\_skills} & Numeric & Feature & Active listening, vocabulary precision, and rapport (1--5). \\ \hline
+\resizebox{2.85cm}{!}{\texttt{student\_performance\_rating}} & Numeric & Feature & Cumulative academic coursework and faculty rating (1--5). \\ \hline
+\texttt{\scriptsize class (Target)} & Binary & Target & Employability verdict: \textit{Employable} (1) vs. \textit{LessEmployable} (0). \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Machine Learning Lifecycle Overview}
+The study systematically executed all ten stages of the Machine Learning Lifecycle: (1) problem formulation, (2) dataset acquisition, (3) deduplication and null auditing, (4) EDA in Orange and Python, (5) composite feature engineering, (6) candidate model selection, (7) stratified 80/20 splitting, (8) 5-fold CV grid search and error diagnostics, (9) FastAPI pipeline deployment, and (10) PSI drift monitoring.
+
+\section{Data Preprocessing and Exploratory Data Analysis}
+
+\subsection{Data Cleaning Steps}
+Attribute headers were normalized to \texttt{snake\_case}, null auditing confirmed $0$ missing entries, all Likert items were validated within integer bounds $[1, 5]$, and feature-wise deduplication recovered 155 unique profiles ($80$ \textit{Employable}, $75$ \textit{LessEmployable}).
+
+\subsection{Feature Engineering and Transformation}
+An aggregate domain predictor, \textit{soft\_skills\_composite}, was computed as the arithmetic mean of the seven behavioral rubrics:
+\begin{equation}
+    \text{soft\_skills\_composite} = \frac{1}{7} \sum_{k=1}^{7} \text{SoftSkill}_k
+\end{equation}
+Target classes were encoded as integers ($\text{Employable} \rightarrow 1$, $\text{LessEmployable} \rightarrow 0$), and numerical standardization (\texttt{StandardScaler}) was encapsulated strictly inside \texttt{Pipeline} objects to prevent test-fold data leakage.
+
+\subsection{Visualizations and Statistical Interpretations}\label{SCM}
+
+Exploratory Data Analysis (EDA) was conducted in Orange Data Mining alongside Python statistical libraries to inspect distributional patterns, feature importance, inter-attribute relationships, and class separability across all mock job interview criteria. Each figure below is followed directly by its complete description and modeling interpretation.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.0cm][c]{0.94\columnwidth}{\centering
+\IfFileExists{fig1.png}{\includegraphics[width=0.92\columnwidth,height=4.8cm,keepaspectratio]{fig1.png}}{\texttt{fig1.png}}}}
+\caption{Orange Pipeline Canvas.}
+\label{fig:pipeline}
+\end{figure}
+
+As shown in Fig.~\ref{fig:pipeline}, the Orange Data Mining workflow is organized into two synchronized branches. On the left, the EDA branch routes the dataset from the \texttt{File} widget into diagnostic widgets (\texttt{Data Info}, \texttt{Data Table}, \texttt{Column Statistics}, \texttt{Rank}, \texttt{Distributions}, \texttt{Box Plot}, \texttt{Scatter Plot}, and \texttt{PCA} $\rightarrow$ \texttt{Scatter Plot (1)}). On the right, the modeling branch links preprocessed data (\texttt{File (1)}) to five learners evaluated via \texttt{Test and Score}, \texttt{Confusion Matrix}, and \texttt{ROC Analysis}.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.0cm][c]{0.94\columnwidth}{\centering
+\IfFileExists{fig2.png}{\includegraphics[width=0.92\columnwidth,height=4.8cm,keepaspectratio]{fig2.png}}{\texttt{fig2.png}}}}
+\caption{Dataset Metadata and Tabular Inspection.}
+\label{fig:datainfo}
+\end{figure}
+
+Fig.~\ref{fig:datainfo} combines the \texttt{Data Info} and \texttt{Data Table} widgets, verifying 155 independent candidate profiles comprising 8 numeric Likert predictors (1--5 scale), 1 identifier meta-attribute (\texttt{student\_\hspace{0pt}id}), and 1 discrete binary target (\texttt{class}), with $0.0\%$ missing values. Feature-wise deduplication prevents identical rows from appearing in both training and test splits.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.0cm][c]{0.94\columnwidth}{\centering
+\IfFileExists{fig3.png}{\includegraphics[width=0.92\columnwidth,height=4.8cm,keepaspectratio]{fig3.png}}{\texttt{fig3.png}}}}
+\caption{Univariate Feature Summary (Column Statistics).}
+\label{fig:colstats}
+\end{figure}
+
+Fig.~\ref{fig:colstats} reports the mean, dispersion, median, minimum, and maximum across all eight interview attributes. Behavioral scores range from 2 to 5, led by \texttt{general\_\hspace{0pt}appearance} ($\mu = 4.23 \pm 0.69$), \texttt{physical\_\hspace{0pt}condition} ($\mu = 3.91 \pm 0.73$), and \texttt{mental\_\hspace{0pt}alertness} ($\mu = 3.91 \pm 0.78$), whereas \texttt{communication\_\hspace{0pt}skills} recorded the lowest average ($\mu = 3.48 \pm 0.77$). Meanwhile, \texttt{student\_\hspace{0pt}performance\_\hspace{0pt}rating} exhibits strong negative skewness ($\mu = 4.57 \pm 0.72$), confirming academic ceiling effects and motivating \texttt{StandardScaler} normalization.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.0cm][c]{0.94\columnwidth}{\centering
+\IfFileExists{fig4.png}{\includegraphics[width=0.92\columnwidth,height=4.8cm,keepaspectratio]{fig4.png}}{\texttt{fig4.png}}}}
+\caption{Feature Importance Ranking (Rank Widget).}
+\label{fig:rank}
+\end{figure}
+
+Fig.~\ref{fig:rank} ranks predictors using ANOVA $F$-statistics, Information Gain, and Gini Decrease. Verbal and cognitive attributes show the strongest class separation: \texttt{manner\_of\_\hspace{0pt}speaking} ($F = 8.68, p = 0.0037$) and \texttt{mental\_\hspace{0pt}alertness} ($F = 5.44, p = 0.0209$) reach statistical significance ($p < 0.05$), whereas \texttt{student\_\hspace{0pt}performance\_\hspace{0pt}rating} ($F = 0.29, p = 0.5913$) exhibits negligible univariate separation.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.0cm][c]{0.94\columnwidth}{\centering
+\IfFileExists{fig5.png}{\includegraphics[width=0.92\columnwidth,height=4.8cm,keepaspectratio]{fig5.png}}{\texttt{fig5.png}}}}
+\caption{Target Class and Score Frequency Distributions.}
+\label{fig:distributions}
+\end{figure}
+
+Fig.~\ref{fig:distributions} illustrates target balance and score frequencies across the 155 deduplicated profiles: 80 candidates ($51.6\%$) belong to \texttt{Employable} and 75 ($48.4\%$) belong to \texttt{LessEmployable}, establishing a $51.6\%$ majority-class baseline and confirming that synthetic oversampling (SMOTE) is unnecessary.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.0cm][c]{0.94\columnwidth}{\centering
+\IfFileExists{fig6.png}{\includegraphics[width=0.92\columnwidth,height=4.8cm,keepaspectratio]{fig6.png}}{\texttt{fig6.png}}}}
+\caption{Comparative Distribution of Manner of Speaking (Box Plot).}
+\label{fig:boxplot}
+\end{figure}
+
+Fig.~\ref{fig:boxplot} compares interquartile ranges and class means for \texttt{manner\_of\_\hspace{0pt}speaking}. \texttt{Employable} students achieved a higher mean rating ($\mu = 4.01 \pm 0.77$, $\text{IQR} = [3.0, 5.0]$) compared to \texttt{LessEmployable} students ($\mu = 3.65 \pm 0.74$, 75th percentile $= 4.0$), confirming meaningful separation along verbal delivery.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.0cm][c]{0.94\columnwidth}{\centering
+\IfFileExists{fig7.png}{\includegraphics[width=0.92\columnwidth,height=4.8cm,keepaspectratio]{fig7.png}}{\texttt{fig7.png}}}}
+\caption{Communication Skills vs. Idea Presentation (Scatter Plot).}
+\label{fig:scatter}
+\end{figure}
+
+Fig.~\ref{fig:scatter} displays the bivariate relationship between \texttt{communication\_\hspace{0pt}skills} and \texttt{ability\_to\_\hspace{0pt}present\_\hspace{0pt}ideas} ($r = 0.635$), consistent with a mean absolute inter-feature correlation of $0.414$ across the eight items. This collinearity motivates Ridge ($L_2$) regularization in Logistic Regression.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.0cm][c]{0.94\columnwidth}{\centering
+\IfFileExists{fig8.png}{\includegraphics[width=0.92\columnwidth,height=4.8cm,keepaspectratio]{fig8.png}}{\texttt{fig8.png}}}}
+\caption{Principal Component Analysis 2D Projection (PCA).}
+\label{fig:pca}
+\end{figure}
+
+Fig.~\ref{fig:pca} projects all eight predictors onto two orthogonal principal components capturing $66.1\%$ of total variance ($\text{PC1} = 52.3\%$, $\text{PC2} = 13.8\%$). PC1 loads uniformly across soft skills representing composite interview readiness, while PC2 is dominated by \texttt{student\_\hspace{0pt}performance\_\hspace{0pt}rating} ($0.894$), decoupling academic grades from live interview demeanor.
+
+\section{Modeling and Hyperparameter Tuning}
+
+\subsection{Selected Algorithms}
+Five supervised classifiers spanning distinct inductive biases were evaluated in \texttt{scikit-learn} and Orange Data Mining: Logistic Regression ($L_2$-regularized linear model), Gaussian Naive Bayes (probabilistic baseline), $k$-Nearest Neighbors ($k$-NN), Decision Tree, and Random Forest.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][5.0cm][c]{0.94\columnwidth}{\centering
+\IfFileExists{orange_pipeline.png}{\includegraphics[width=0.92\columnwidth,height=4.8cm,keepaspectratio]{orange_pipeline.png}}{\texttt{orange\_pipeline.png}}}}
+\caption{Complete Machine Learning pipeline in the Orange App.}
+\label{fig:orange_modeling}
+\end{figure}
+
+Fig.~\ref{fig:orange_modeling} illustrates the end-to-end modeling and evaluation workflow in Orange Data Mining, connecting preprocessed data (\texttt{File (1)}) to \texttt{Tree}, \texttt{Random Forest}, \texttt{Logistic Regression}, \texttt{Naive Bayes}, and \texttt{kNN} via \texttt{Test and Score}, \texttt{Confusion Matrix}, \texttt{ROC Analysis}, and \texttt{Tree Viewer}.
+
+\subsection{Data Splitting and Cross-Validation}
+The 155 deduplicated profiles were partitioned via an \textbf{80/20 stratified train-test split} (\texttt{random\_state=42}), yielding 124 training instances and 31 test instances (Table~\ref{tab:split}), evaluated with 5-fold stratified cross-validation inside \texttt{StandardScaler} pipelines.
+
+\begin{table}[H]
+\caption{Stratified 80/20 Train-Test Split Summary}
+\label{tab:split}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{2.3cm}|c|c|c|c|}
+\hline
+\textbf{Partition} & \textbf{Employable} & \textbf{LessEmp.} & \textbf{Total} & \textbf{Share} \\ \hline
+Training (5-Fold CV) & 64 & 60 & 124 & 80.0\% \\ \hline
+Held-Out Test Set & 16 & 15 & 31 & 20.0\% \\ \hline
+\textbf{Total Clean Dataset} & \textbf{80} & \textbf{75} & \textbf{155} & \textbf{100.0\%} \\ \hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsection{Hyperparameter Tuning}
+Exhaustive 5-fold cross-validated \texttt{GridSearchCV} optimized $F_1$-score across all five learners (Table~\ref{tab:tuning}). Tightening Logistic Regression regularization from $C=1.0$ to $C=0.1$ improved held-out Test Accuracy from $0.613$ to $0.645$ and $F_1$ from $0.647$ to $0.667$.
+
+\begin{table}[H]
+\caption{Baseline Parameters, Grid Search Spaces, and Optimal Tuned Values}
+\label{tab:tuning}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{1.85cm}|p{2.85cm}|p{2.75cm}|}
+\hline
+\textbf{Model} & \textbf{Searched Parameter Space} & \textbf{Optimal Tuned Config} \\ \hline
+Logistic Regression & $C \in \{0.01, 0.1, 1.0, 10, 100\}$, penalty: $L_2$, solver: \texttt{lbfgs} & $C=0.1$, penalty $=L_2$, solver $= \texttt{lbfgs}$ \\ \hline
+Gaussian Naive Bayes & \texttt{var\_smoothing} $\in \{10^{-9}, 10^{-8}, 10^{-7}, 10^{-6}\}$ & \texttt{var\_smoothing} $= 10^{-9}$ (Baseline) \\ \hline
+$k$-NN & $k \in \{3,5,7,9,11,15\}$, weights: \{uniform, dist.\}, $p \in \{1,2\}$ & $n\_\text{neighbors}=3$, $p=2$ (Euclidean), \texttt{uniform} \\ \hline
+Decision Tree & \texttt{max\_depth} $\in \{2..5,\text{None}\}$, \texttt{min\_samples\_leaf} $\in \{1,3,5,10\}$, \texttt{criterion} & \texttt{gini}, \texttt{max\_depth}=3, \texttt{min\_samples\_leaf}=10 \\ \hline
+Random Forest & \texttt{n\_estimators} $\in \{50,100,200\}$, \texttt{max\_depth} $\in \{3..5,\text{None}\}$, \texttt{min\_split} $\in \{2,5\}$ & \texttt{n\_estimators}=50, \texttt{max\_depth}=None, \texttt{min\_samples\_split}=5 \\ \hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\section{Results and Error Analysis}
+
+\subsection{Evaluation Metrics and Model Comparison}
+Table~\ref{tab:results} compares all five tuned classifiers on the held-out 20\% test set ($N=31$). \textbf{Tuned Logistic Regression} ($C=0.1, L_2$) outperformed all competitors with Test Accuracy $=0.645$, Precision $=0.647$, Recall $=0.688$, $F_1$-Score $=0.667$, and ROC-AUC $=0.644$.
+
+\begin{table}[H]
+\caption{Quantitative Performance Comparison on Held-Out Test Set ($N=31$)}
+\label{tab:results}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{|p{2.35cm}|c|c|c|c|c|}
+\hline
+\textbf{Algorithm} & \textbf{Acc.} & \textbf{Prec.} & \textbf{Rec.} & \textbf{$F_1$} & \textbf{AUC} \\ \hline
+\textbf{Logistic Regression} & \textbf{0.645} & \textbf{0.647} & \textbf{0.688} & \textbf{0.667} & \textbf{0.644} \\ \hline
+Gaussian Naive Bayes & 0.613 & 0.700 & 0.438 & 0.538 & 0.610 \\ \hline
+Decision Tree & 0.516 & 0.526 & 0.625 & 0.571 & 0.523 \\ \hline
+$k$-NN ($k=3$) & 0.452 & 0.471 & 0.500 & 0.485 & 0.465 \\ \hline
+Random Forest & 0.387 & 0.421 & 0.500 & 0.457 & 0.435 \\ \hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsection{Error Analysis}
+Confusion matrix auditing on Tuned Logistic Regression yielded $11$ True Positives, $9$ True Negatives, $6$ False Positives, and $5$ False Negatives (Table~\ref{tab:errors}). Cross-checking identical rows revealed \textbf{30 instances sharing identical 8-feature vectors yet conflicting ground-truth labels}, establishing an irreducible subjectivity ceiling due to evaluator label noise [4].
+
+\begin{table}[H]
+\caption{Confusion Matrix Breakdown and Error Analysis for Tuned Logistic Regression}
+\label{tab:errors}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{2.25cm}|c|c|p{3.15cm}|}
+\hline
+\textbf{Classification Outcome} & \textbf{Count} & \textbf{Share} & \textbf{Diagnostic Observation} \\ \hline
+True Positive (TP) & 11 & 35.5\% & Correctly identified \textit{Employable} candidates (Recall $= 68.8\%$). \\ \hline
+True Negative (TN) & 9 & 29.0\% & Correctly flagged \textit{LessEmployable} candidates (Specificity $= 60.0\%$). \\ \hline
+False Positive (FP) & 6 & 19.4\% & Strong soft skills rated \textit{LessEmployable} due to panel subjectivity. \\ \hline
+False Negative (FN) & 5 & 16.1\% & Borderline profiles near decision boundary labeled \textit{Employable}. \\ \hline
+\textbf{Total Test Cases} & \textbf{31} & \textbf{100.0\%} & \textbf{Macro $F_1 = 0.644$; Overall Accuracy $= 64.5\%$.} \\ \hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\section{Deployment and Maintenance Plan}
+
+\subsection{Deployment Architecture (Stage 9)}
+The fitted pipeline is serialized into \texttt{student\_\hspace{0pt}employability\_\hspace{0pt}pipeline.joblib} ($2{,}046$ bytes) and exposed via a containerized \textbf{FastAPI} microservice (\texttt{app.py}) accepting the 8 Likert ratings on \texttt{POST /predict}, computing \texttt{soft\_\hspace{0pt}skills\_\hspace{0pt}composite}, and returning the employability prediction, probability, and \texttt{coaching\_\hspace{0pt}recommended} flag in sub-$10\text{ ms}$ REST latency.
+
+\subsection{Monitoring, Data Drift, and Retraining (Stage 10)}
+\begin{itemize}
+    \item \textbf{Performance Monitoring}: Track HTTP telemetry, inference latency, Recall, and $F_1$-score against 6-month post-graduation placement feedback.
+    \item \textbf{Data and Concept Drift Detection}: Compute quantile Population Stability Index (PSI) and Kolmogorov-Smirnov (KS) statistics against training baselines (verified drift simulation on \texttt{manner\_of\_\hspace{0pt}speaking} yielded $\text{PSI} = 1.2652$, \textit{RED} alert).
+    \item \textbf{Retraining Pipeline}: Trigger automated 5-fold \texttt{GridSearchCV} retraining and container promotion semesterly, upon Recall falling below $60\%$, or when $\text{PSI} \ge 0.25$.
+\end{itemize}
+
+\section{Discussion}
+
+\subsection{Extension Component Results}
+Unsupervised K-Means clustering across $N=155$ standardized profiles ($k=3$) identified three objective readiness tiers independent of noisy labels: Foundational ($30.3\%$), Academically Strong/Transitional ($40.0\%$), and Interview-Ready ($29.7\%$), complementing real-time FastAPI advisory inference ($64.2\%$ confidence on sample testing).
+
+\subsection{Study Limitations}
+Limitations include the compact deduplicated cohort ($N=155$), coarse 1--5 integer quantization masking prosodic nuance, 30 contradictory ground-truth labels, and cross-sectional institutional scope.
+
+\subsection{Ethical Considerations and Bias}
+\begin{itemize}
+    \item \textbf{Advisory-Only Decision Support}: Predictions guide coaching allocation rather than automating hiring exclusions.
+    \item \textbf{Exclusion of Protected Demographics and Proxy Auditing}: Protected attributes are excluded and subjective appearance cues require subgroup parity auditing.
+    \item \textbf{Mitigating False-Negative Harm}: Prioritizing Recall ($68.8\%$) and coaching flags avoids overlooking qualified students.
+    \item \textbf{Algorithmic Transparency and Contestability}: Interpretable Ridge weights allow counselors and students to review rating drivers.
+    \item \textbf{Data Privacy and Anonymization}: Candidate identifiers are stripped under CC0 1.0 terms and secured via HTTPS access controls.
+\end{itemize}
+
+\section{Conclusion}
+This study implemented a leak-free 10-stage machine learning pipeline predicting student employability from mock job interview scores. Deduplicating cyclic records recovered 155 independent profiles, revealing that verbal and cognitive soft skills dominate academic ratings. Tuned Logistic Regression achieved the strongest held-out generalization (Accuracy $=0.645$, $F_1=0.667$, Recall $=0.688$), while error diagnostics, $k=3$ K-Means readiness tiers, FastAPI deployment, and PSI drift monitoring establish a reliable advisory framework for university career centers.
+
+\subsection{Recommendations for Future Work}
+Future work should expand multi-institutional longitudinal cohorts, extract multimodal speech and NLP cues from interview recordings, standardize multi-panelist calibration, and automate CI/CD retraining pipelines driven by live PSI drift alerts.
+
+\begin{thebibliography}{00}
+\bibitem{b1} C. D. Casuat and E. D. Festijo, ``Predicting students' employability using machine learning approach,'' in \textit{Proc. 2019 IEEE 6th Int. Conf. Eng. Technol. Appl. Sci. (ICETAS)}, 2019, pp. 1--5, doi: 10.1109/ICETAS48360.2019.9117338.
+\bibitem{b2} C. D. Casuat and E. D. Festijo, ``Identifying the most predictive attributes among employability signals of undergraduate students,'' in \textit{Proc. 2020 16th IEEE Int. Colloq. Signal Process. Appl. (CSPA)}, 2020.
+\bibitem{b3} I. Naim, M. I. Tanveer, D. Gildea, and M. E. Hoque, ``Automated analysis and prediction of job interview performance,'' \textit{IEEE Trans. Affect. Comput.}, vol. 9, no. 2, pp. 191--204, Apr.--Jun. 2018, doi: 10.1109/TAFFC.2016.2614299.
+\bibitem{b4} B. Fr\'enay and M. Verleysen, ``Classification in the presence of label noise: A survey,'' \textit{IEEE Trans. Neural Netw. Learn. Syst.}, vol. 25, no. 5, pp. 845--869, May 2014, doi: 10.1109/TNNLS.2013.2292894.
+\bibitem{b5} J. Dem\v{s}ar \textit{et al.}, ``Orange: Data mining toolbox in Python,'' \textit{J. Mach. Learn. Res.}, vol. 14, pp. 2349--2353, 2013.
+\bibitem{b6} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{b7} A. Hamoutni, ``Students' Employability Dataset - Philippines,'' Kaggle, CC0 1.0 Public Domain. [Online]. Available: \url{https://www.kaggle.com/datasets/anashamoutni/students-employability-dataset}
+\end{thebibliography}
+
+\end{document}
